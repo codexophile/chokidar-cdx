@@ -87,3 +87,24 @@ test('excluded files do not run script actions', async () => {
     );
   });
 });
+
+test('script actions reject non-array script arguments', async () => {
+  await assert.rejects(
+    executeAction(
+      {
+        type: 'script',
+        path: './file-actions.ps1',
+        'script-args': '-InputFile',
+      },
+      { filepath: 'C:/tmp/file.txt', filename: 'file.txt', event: 'add' },
+      {
+        rule: {
+          name: 'invalid-script-args',
+          watch: { path: 'C:/tmp', pattern: '*' },
+        },
+        dryRun: false,
+      },
+    ),
+    /script-args must be an array of strings/,
+  );
+});

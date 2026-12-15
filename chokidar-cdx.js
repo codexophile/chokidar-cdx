@@ -113,7 +113,9 @@ function validateRules(config) {
     const watchPaths = getRuleWatchPaths(rule);
     required(
       watchPaths.length > 0 &&
-        watchPaths.every(watchPath => typeof watchPath === 'string' && watchPath),
+        watchPaths.every(
+          watchPath => typeof watchPath === 'string' && watchPath,
+        ),
       `Rule ${rule.name} needs one or more watch.path values`,
     );
     required(rule.watch?.pattern, `Rule ${rule.name} needs watch.pattern`);
@@ -273,6 +275,7 @@ export async function executeAction(action, context, options) {
     log('dry-run action', { rule: options.rule.name, action: type, context });
     return;
   }
+  //  MARK: Action types
   if (type === 'copy' || type === 'move') {
     const source = context.filepath;
     const destination = path.resolve(resolved.destination);
@@ -331,13 +334,32 @@ export async function executeAction(action, context, options) {
     if (!response.ok)
       throw new Error(`HTTP request failed with ${response.status}`);
   } else if (type === 'script') {
-    const result = await runProcess(resolved.path, [], {
-      shell: true,
-      cwd: projectDir,
-    });
-    const stdOut = result.stdout.trim();
-    console.log(stdOut);
-    context.stdout = stdOut;
+    const scriptArgs = resolved['script-args'] ?? [];
+    required(
+      typeof resolved.path === 'string' && resolved.path.length > 0,
+      'Script action needs a path',
+    );
+    required(
+      Array.isArray(scriptArgs) &&
+        scriptArgs.every(argument => typeof argument === 'string'),
+      'Script action script-args must be an array of strings',
+    );
+    await runProcess(
+      'start',
+      [
+        '""',
+        'pwsh',
+        '-NoProfile',
+        '-NoExit',
+        '-File',
+        resolved.path,
+        ...scriptArgs,
+      ],
+      {
+        shell: true,
+        cwd: projectDir,
+      },
+    );
   } else {
     throw new Error(`Unsupported action type: ${type}`);
   }

@@ -12,7 +12,14 @@ rules:
     actions:
       - type: simple-log
       - type: script
-        path: pwsh -NoProfile -File ./file-actions.ps1 -InputFile "{{filepath}}" -Operation Delete -ActOnWhom Siblings
+        path: ./file-actions.ps1
+        script-args:
+          - -InputFile
+          - '{{filepath}}'
+          - -Operation
+          - Delete
+          - -ActOnWhom
+          - Siblings
 
   - name: any-download
     watch:
@@ -24,8 +31,8 @@ rules:
         - '*.crdownload'
     actions:
       - type: simple-log
-      - type: script
-        path: pwsh -NoProfile -Command Set-Clipboard -Value "'{{filepath}}'"
+      - type: exec
+        command: 'pwsh -NoProfile -Command "Set-Clipboard -Value ''{{filepath}}''"'
 
   - name: aw-category-export
     watch:
@@ -34,7 +41,13 @@ rules:
     actions:
       - type: simple-log
       - type: script
-        path: start "" pwsh -NoProfile -NoExit -File ./git-helper.ps1 -InputFile {{filepath}} -ProcessJson -MoveTo C:\mega\Backups\aw-category-export\aw-category-export-default.json
+        path: ./git-helper.ps1
+        script-args:
+          - -InputFile
+          - '{{filepath}}'
+          - -ProcessJson
+          - -MoveTo
+          - C:/mega/Backups/aw-category-export/aw-category-export-default.json
 
   - name: ContextSearch-ext-backup-main
     watch:
@@ -43,7 +56,13 @@ rules:
     actions:
       - type: simple-log
       - type: script
-        path: start "" pwsh -NoProfile -NoExit -File ./git-helper.ps1 -InputFile {{filepath}} -ProcessJson -MoveTo C:/mega/Backups/contextSearch-ua01/contextsearch-backup-latest.json
+        path: ./git-helper.ps1
+        script-args:
+          - -InputFile
+          - '{{filepath}}'
+          - -ProcessJson
+          - -MoveTo
+          - C:/mega/Backups/contextSearch-ua01/contextsearch-backup-latest.json
 
   - name: ContextSearch-ext-backup-private
     watch:
@@ -54,7 +73,13 @@ rules:
       - type: move
         destination: C:/mega/Backups/contextSearch-ua02/contextsearch-backup-latest.json
       - type: script
-        path: start "" pwsh -NoProfile -NoExit -File ./git-helper.ps1 -InputFile {{filepath}} -ProcessJson -MoveTo C:/mega/Backups/contextSearch-ua02/contextsearch-backup-latest.json
+        path: ./git-helper.ps1
+        script-args:
+          - -InputFile
+          - '{{destinationPath}}'
+          - -ProcessJson
+          - -MoveTo
+          - C:/mega/Backups/contextSearch-ua02/contextsearch-backup-latest.json
 
   - name: nomie-backup
     watch:
@@ -63,4 +88,10 @@ rules:
     actions:
       - type: simple-log
       - type: script
-        path: start "" pwsh -NoProfile -NoExit -File ./git-helper.ps1 -InputFile {{filepath}} -ProcessJson -MoveTo C:/mega/Backups/nomie/nomie-backup-latest.json
+        path: ./git-helper.ps1
+        script-args:
+          - -InputFile
+          - '{{filepath}}'
+          - -ProcessJson
+          - -MoveTo
+          - C:/mega/Backups/nomie/nomie-backup-latest.json

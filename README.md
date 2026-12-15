@@ -146,7 +146,7 @@ String values can contain `{{placeholder}}` templates. The available context is:
 | `{{oldFilename}}`  | Previous file name for a `rename` event.                         |
 | `{{timestamp}}`       | ISO timestamp captured when the rule starts.                    |
 | `{{destinationPath}}` | Destination set by a completed `copy` or `move` action.         |
-| `{{stdout}}`          | Standard output from the most recent `exec` or `script` action. |
+| `{{stdout}}`          | Standard output from the most recent `exec` action. Script actions open a separate PowerShell window and do not capture its output. |
 | `{{exitCode}}`        | Exit code from the most recent `exec` action.                   |
 | `{{commitHash}}`      | Commit hash captured by a committing `git` action.              |
 
@@ -229,11 +229,14 @@ rules:
 
 ### `script`
 
-Run a script or executable path through the shell from the watcher project directory.
+Launch a PowerShell script in a separate window from the watcher project directory. The window stays open after the script finishes. Pass script parameters as separate `script-args` entries; templates are resolved in each argument.
 
 ```yaml
 - type: script
-  path: 'powershell -NoProfile -File .\scripts\publish.ps1 -InputFile "{{filepath}}"'
+  path: .\scripts\publish.ps1
+  script-args:
+    - -InputFile
+    - '{{filepath}}'
 ```
 
 ### `notify`
