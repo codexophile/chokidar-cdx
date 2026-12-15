@@ -72,3 +72,6 @@ if ($hasChanges) {
   Invoke-Git-Sync
 }
 Pop-Location
+
+Countdown -TotalSeconds 15 -Message 'Exiting...'
+[System.Environment]::Exit(0)
