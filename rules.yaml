@@ -70,13 +70,11 @@ rules:
       pattern: 'ContextSearchOptions_*.json'
     actions:
       - type: simple-log
-      - type: move
-        destination: C:/mega/Backups/contextSearch-ua02/contextsearch-backup-latest.json
       - type: script
         path: ./git-helper.ps1
         script-args:
           - -InputFile
-          - '{{destinationPath}}'
+          - '{{filepath}}'
           - -ProcessJson
           - -MoveTo
           - C:/mega/Backups/contextSearch-ua02/contextsearch-backup-latest.json

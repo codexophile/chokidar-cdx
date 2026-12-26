@@ -1,10 +1,30 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  buildPowerShellLauncherArguments,
   executeAction,
   isTemporaryWatchPath,
   matchesPattern,
 } from '../chokidar-cdx.js';
+
+test('PowerShell launcher preserves script paths and arguments with punctuation', () => {
+  const scriptPath = "C:/media tools/process's file.ps1";
+  const scriptArgs = [
+    '-InputFile',
+    'C:\\media\\You Can See Everything [YTS.GG - YTS.BZ].mkv.playtime',
+    '-Operation',
+    'Delete',
+  ];
+  const [, , launcherCommand] = buildPowerShellLauncherArguments(
+    scriptPath,
+    scriptArgs,
+  );
+
+  assert.equal(
+    launcherCommand,
+    "Start-Process -FilePath 'pwsh' -ArgumentList '-NoProfile -NoExit -File \"C:/media tools/process''s file.ps1\" -InputFile \"C:\\media\\You Can See Everything [YTS.GG - YTS.BZ].mkv.playtime\" -Operation Delete'",
+  );
+});
 
 test('editor temporary files are excluded from the watcher', () => {
   assert.equal(isTemporaryWatchPath('C:/Downloads/fruit_.png.~tmp'), true);

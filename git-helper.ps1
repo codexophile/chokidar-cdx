@@ -43,6 +43,7 @@ if ($MoveToFilePath) {
     Write-Error $_
     exit 1
   }
+  Move-ToRecycleBin -Path $InputFile
   $NextLocation = (Split-Path -Path $MoveToFilePath -Parent)
   $WorkingFile = $MoveToFilePath
 }

@@ -229,7 +229,7 @@ rules:
 
 ### `script`
 
-Launch a PowerShell script in a separate window from the watcher project directory. The window stays open after the script finishes. Pass script parameters as separate `script-args` entries; templates are resolved in each argument.
+Launch a PowerShell script in a separate window from the watcher project directory. The window stays open after the script finishes. Pass script parameters as separate `script-args` entries; templates are resolved in each argument, and values containing spaces or punctuation (including hyphens) remain a single argument.
 
 ```yaml
 - type: script
@@ -362,7 +362,10 @@ rules:
     events: [add, change]
     actions:
       - type: script
-        path: 'powershell -NoProfile -File .\scripts\validate-schema.ps1 -Path "{{filepath}}"'
+        path: .\scripts\validate-schema.ps1
+        script-args:
+          - -Path
+          - '{{filepath}}'
       - type: git
 ```
 

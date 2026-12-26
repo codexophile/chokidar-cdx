@@ -233,6 +233,66 @@ export function matchesPattern(filePath, rule) {
   });
 }
 
+/**
+ * Quotes one argument using Windows command-line parsing rules.
+ *
+ * @param {string} argument Argument to quote.
+ * @returns {string} Argument escaped for a Windows command line.
+ * @example
+ * ```js
+ * quoteWindowsCommandLineArgument('C:/media/Film - Copy.mkv');
+ * // '"C:/media/Film - Copy.mkv"'
+ * ```
+ */
+function quoteWindowsCommandLineArgument(argument) {
+  if (argument && !/[\s"]/u.test(argument)) return argument;
+
+  let quotedArgument = '"';
+  let backslashCount = 0;
+  for (const character of argument) {
+    if (character === '\\') {
+      backslashCount += 1;
+    } else {
+      quotedArgument +=
+        '\\'.repeat(
+          character === '"' ? backslashCount * 2 + 1 : backslashCount,
+        ) + character;
+      backslashCount = 0;
+    }
+  }
+  return `${quotedArgument}${'\\'.repeat(backslashCount * 2)}"`;
+}
+
+/**
+ * Builds arguments that launch a PowerShell script in a separate window.
+ *
+ * @param {string} scriptPath Path to the script to launch.
+ * @param {string[]} scriptArgs Arguments passed to the script.
+ * @returns {string[]} Arguments for the PowerShell launcher process.
+ * @example
+ * ```js
+ * buildPowerShellLauncherArguments('./process.ps1', [
+ *   '-InputFile',
+ *   'C:/media/Film - Copy.mkv',
+ * ]);
+ * ```
+ */
+export function buildPowerShellLauncherArguments(scriptPath, scriptArgs) {
+  const childArgumentList = [
+    '-NoProfile',
+    '-NoExit',
+    '-File',
+    scriptPath,
+    ...scriptArgs,
+  ]
+    .map(quoteWindowsCommandLineArgument)
+    .join(' ');
+  const escapedArgumentList = childArgumentList.replace(/'/g, "''");
+  const launcherCommand = `Start-Process -FilePath 'pwsh' -ArgumentList '${escapedArgumentList}'`;
+
+  return ['-NoProfile', '-Command', launcherCommand];
+}
+
 function runProcess(command, commandArgs, options = {}) {
   return new Promise((resolve, reject) => {
     const child = spawn(command, commandArgs, {
@@ -264,6 +324,33 @@ function runProcess(command, commandArgs, options = {}) {
   });
 }
 
+/**
+ * Resolves and executes one configured action for a file event.
+ *
+ * @param {Object} action Action configuration from the rules file.
+ * @param {Object} context File-event values used to resolve action templates.
+ * @param {Object} options Execution options, including the rule and dry-run flag.
+ * @returns {Promise<void>} Resolves after the action completes or is launched.
+ * @example
+ * ```js
+ * await executeAction(
+ *   {
+ *     type: 'script',
+ *     path: './scripts/process.ps1',
+ *     'script-args': ['-InputFile', 'C:/media/Film - Copy.mkv'],
+ *   },
+ *   {
+ *     filepath: 'C:/media/Film - Copy.mkv',
+ *     filename: 'Film - Copy.mkv',
+ *     event: 'unlink',
+ *   },
+ *   {
+ *     rule: { name: 'process-media', watch: { path: 'C:/media', pattern: '*' } },
+ *     dryRun: false,
+ *   },
+ * );
+ * ```
+ */
 export async function executeAction(action, context, options) {
   if (options?.rule && !matchesPattern(context.filepath, options.rule)) {
     return;
@@ -345,20 +432,9 @@ export async function executeAction(action, context, options) {
       'Script action script-args must be an array of strings',
     );
     await runProcess(
-      'start',
-      [
-        '""',
-        'pwsh',
-        '-NoProfile',
-        '-NoExit',
-        '-File',
-        resolved.path,
-        ...scriptArgs,
-      ],
-      {
-        shell: true,
-        cwd: projectDir,
-      },
+      'pwsh',
+      buildPowerShellLauncherArguments(resolved.path, scriptArgs),
+      { cwd: projectDir },
     );
   } else {
     throw new Error(`Unsupported action type: ${type}`);
